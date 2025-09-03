@@ -1,0 +1,44 @@
+@startuml
+title API Invocation Flow\n(Token Validation & Throttling)
+
+actor "Client App" as Client
+participant "API Gateway\n(GW Node)" as GW
+participant "Key Manager\n(KM)" as KM
+participant "Traffic Manager\n(TM)" as TM
+database "Databases\n(APIM DB, OAuth2)" as DB
+participant "Backend Service" as Backend
+
+Client -> GW : 1. Invoke API (Bearer Token, HTTPS 🔒)
+
+GW -> GW : 2. Validate JWT (Signature, Expiry, Claims)
+GW -> GW : 3. Check Subscription (Cache)
+
+GW -> KM : 4. (if opaque token) Introspect Token
+KM -> DB : 5. Lookup Token Metadata
+DB --> KM : 6. Return Token Info
+KM --> GW : 7. Return Validation Result
+
+GW -> GW : 8. Apply Additional Auth Policies (mTLS, Basic Auth)
+
+GW -> TM : 9. Publish Throttle Event (Async JMS 🔒)
+GW -> Backend : 10. Forward API Request (HTTPS 🔒)
+
+TM -> TM : 11. Evaluate Throttle Policy
+TM -> GW : 12. Send Throttle Decision (JMS 🔒)
+
+GW -> Client : 13. Reject if Throttled (HTTP 429)
+Backend -> GW : 14. Backend Response
+GW -> Client : 15. Return Response
+
+KM -> TM : 16. Token Revocation Event (JMS 🔒)
+TM -> GW : 17. Notify Revocation
+GW -> GW : 18. Purge Token from Cache
+
+GW -> GW : 19. Log, Cache, Publish Analytics
+
+note right of GW
+JWT validation may be local or via KM introspection.\n
+Throttle publishing is async and non-blocking.
+end note
+
+@enduml

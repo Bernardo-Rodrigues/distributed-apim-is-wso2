@@ -1,0 +1,22 @@
+@startuml
+title Token Generation Flow (Client → Key Manager → Gateway)
+
+actor "Client App" as Client
+participant "Gateway\n(API Gateway)" as GW
+participant "Key Manager\n(KM)" as KM
+
+Client -> GW : 1. /token request (grant_type, credentials)
+activate GW
+GW -> KM : 2. Forward token request (HTTPS 🔒)
+activate KM
+KM -> DB : 3. Validate credentials / app keys
+DB --> KM : 4. Return client validity
+KM -> KM : 5. Generate token (JWT or opaque)
+KM --> GW : 6. Return token to Gateway
+deactivate KM
+GW --> Client : 7. Respond with token JSON
+
+note right of GW
+Optionally cache token for validation\n(JWT validation, introspection)
+end note
+@enduml

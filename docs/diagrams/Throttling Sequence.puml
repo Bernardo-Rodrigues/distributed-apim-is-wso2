@@ -1,0 +1,35 @@
+@startuml
+title Throttling Flow (Policy authoring in CP, execution in TM)
+
+actor "Admin/Publisher" as Admin
+participant "Control Plane (CP)" as CP
+database "APIM DB" as DB
+participant "Traffic Manager (TM / Siddhi)" as TM
+participant "API Gateway (GW)" as GW
+actor "Client App" as Client
+
+== Policy authoring & distribution ==
+Admin -> CP : Create/Update throttling policies\n(app, subscription, advanced/custom)
+CP -> DB : Persist policy definitions (tiers, limits, conditions)
+CP -> TM : Policy update event / push (JMS/REST)
+
+== TM policy load & cache ==
+TM -> DB : (on startup) load latest policies from DB
+TM -> TM : Cache policies in-memory for evaluation
+
+== Invocation ==
+Client -> GW : Invoke API (HTTPS)
+GW -> GW : AuthN/AuthZ (token, scope, subscription) [outside throttle decision]
+
+== Usage publication (async) ==
+GW --> TM : Publish usage/throttle event (async, non-blocking)
+
+== Decision ==
+TM -> TM : Evaluate against policy (Siddhi: app/sub/custom)
+TM -> GW : Throttle decision (allow / block) via JMS
+
+== Enforcement ==
+GW -> Client : If blocked -> 429 Too Many Requests
+GW -> Client : If allowed -> continue normal flow (proxy to backend)
+
+@enduml

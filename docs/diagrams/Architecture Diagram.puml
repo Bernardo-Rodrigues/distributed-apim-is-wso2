@@ -1,0 +1,64 @@
+@startuml C4Container
+!pragma layout smetana
+' If your environment blocks remote includes, vendor the C4-PlantUML files locally.
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+' Persons
+Person(client, "Client Applications", "Consume APIs via the Gateway")
+
+' --- Boundaries ---
+System_Boundary(cp_sys, "Control Plane") {
+  Container(cp, "Control Plane", "Java", "Publisher, Dev Portal, Key Manager (OAuth2), Internal Data API (9443)")
+  Container(queue, "Event Hub (JMS)", "AMQP over TLS", "Artifact & policy events (pub: 9611/9711, sub: 5672)")
+}
+
+ContainerDb(db, "WSO2 Databases", "PostgreSQL (5432)", "APIM DB + Shared/Registry DB: APIs, subs, tokens, config")
+
+System_Boundary(dp_sys, "Data Plane") {
+  Container(gw, "API Gateway Cluster", "Java", "GW nodes: request routing, JWT validation, subscription cache, throttling enforcement (HTTPS 8244)")
+}
+
+System_Boundary(tm_sys, "Traffic Manager") {
+  Container(tm, "Traffic Manager Cluster", "Java / Siddhi", "Throttle decision engine; usage ingest (JMS), decisions out (JMS), counters in DB")
+}
+
+' Optional analytics (disabled in your PDF, included for completeness)
+System_Boundary(ana_sys, "Analytics (Optional)") {
+  Container(analytics, "Analytics Cluster", "WSO2 Analytics / External", "Receives usage/management metrics")
+}
+
+' Backend systems (your target services)
+System_Boundary(be_sys, "Backend Services") {
+  Container(be, "Backend Services", "Varies", "Downstream services invoked by GW")
+}
+
+' --- Relationships (with ports/protocols) ---
+Rel(client, gw, "Invoke APIs", "HTTPS 8244 🔒")
+
+' CP <-> DB
+Rel(cp, db, "Write config/metadata; token/client data", "JDBC 5432 / HTTPS 🔒")
+
+' CP -> Event Hub
+Rel(cp, queue, "Publish artifact + policy updates", "AMQP 9611/9711 🔒")
+
+' Event Hub -> GW (artifact sync channel)
+Rel(queue, gw, "Notify + artifact sync (labels, subs, policies)", "AMQP 5672 🔒")
+
+' GW -> CP (token validation + artifact pull)
+Rel(gw, cp, "Token validation (KM) + Artifact/Data pulls", "HTTPS 9443 🔒")
+
+' GW -> TM usage; TM -> GW decisions
+Rel(gw, tm, "Publish usage (async, non-blocking)", "AMQP/JMS 🔒")
+Rel(tm, gw, "Throttle decisions", "AMQP/JMS 🔒")
+
+' TM <-> DB counters/metrics
+Rel(tm, db, "Quota counters / runtime data", "JDBC 5432")
+
+' GW -> Analytics (optional)
+Rel(gw, analytics, "Push management/runtime metrics", "HTTPS/AMQP 🔒")
+
+' GW -> Backend
+Rel(gw, be, "Forward validated requests", "HTTP/S 🔒")
+
+SHOW_LEGEND()
+@enduml

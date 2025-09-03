@@ -1,0 +1,37 @@
+@startuml
+title API Invocation: Token Assertion Flow
+
+actor "Client App" as Client
+participant "API Gateway (GW)" as GW
+participant "Key Manager / Token Validator (KM)" as KM
+participant "Datastore / DB" as DB
+participant "Backend Service" as Backend
+
+== API Invocation ==
+Client -> GW: 1. Invoke API (Authorization: Bearer <token>)
+activate GW
+
+alt JWT token (self-contained)
+    GW -> GW: 2a. Validate JWT signature & claims
+    alt Valid
+        GW -> Backend: 3a. Forward request with validated JWT
+    else Invalid
+        GW --> Client: 3b. 401 Unauthorized
+    end
+
+else Opaque token / need introspect
+    GW -> KM: 2b. /introspect token (HTTPS)
+    activate KM
+    KM -> DB: 3. Validate token metadata
+    DB --> KM: 4. Token info (active/inactive, scopes)
+    KM --> GW: 5. Introspection result (active/invalid)
+    deactivate KM
+    alt Active
+        GW -> Backend: 6a. Forward request
+    else Inactive
+        GW --> Client: 6b. 401 Unauthorized
+    end
+end
+deactivate GW
+
+@enduml

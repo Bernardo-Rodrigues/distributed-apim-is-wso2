@@ -1,0 +1,16 @@
+psql -U bernardo -d postgres
+
+CREATE ROLE aai_admin WITH LOGIN PASSWORD 'aai_pass';
+ALTER ROLE aai_admin CREATEDB;
+ALTER ROLE aai_admin SUPERUSER;
+
+psql -h 127.0.0.1 -U aai_admin -d postgres -W
+
+CREATE DATABASE aai_apim_db;
+grant all privileges on database aai_apim_db to aai_admin;
+
+CREATE DATABASE aai_shared_db;
+grant all privileges on database aai_shared_db to aai_admin;
+
+psql -U aai_admin -d aai_shared_db -f dbscripts/postgresql.sql -W
+psql -U aai_admin -d aai_apim_db -f dbscripts/apimgt/postgresql.sql  -W

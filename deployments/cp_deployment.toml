@@ -1,0 +1,123 @@
+[server]
+hostname = "apim-cp.local"
+node_ip = "127.0.0.1"
+#offset=0
+base_path = "${carbon.protocol}://${carbon.host}:${carbon.management.port}"
+#discard_empty_caches = false
+server_role = "default"
+
+[super_admin]
+username = "admin"
+password = "admin"
+create_admin_account = true
+
+[user_store]
+type = "database_unique_id"
+
+[database.shared_db]
+type = "postgre"
+url = "jdbc:postgresql://localhost:5432/aai_shared_db"
+username = "aai_admin"
+password = "aai_pass"
+driver = "org.postgresql.Driver"
+validationQuery = "SELECT 1"
+
+[database.apim_db]
+type = "postgre"
+url = "jdbc:postgresql://localhost:5432/aai_apim_db"
+username = "aai_admin"
+password = "aai_pass"
+driver = "org.postgresql.Driver"
+validationQuery = "SELECT 1"
+
+[keystore.primary]
+file_name = "wso2carbon.jks"
+password = "wso2carbon"
+alias = "wso2carbon"
+key_password = "wso2carbon"
+
+[keystore.tls]
+file_name =  "tls.jks"
+type =  "JKS"
+password =  "wso2carbon"
+alias =  "cp-cert"
+key_password =  "wso2carbon"
+
+[truststore]
+file_name = "client-truststore.jks"
+type =  "JKS"
+password = "wso2carbon"
+
+[apim]
+gateway_type = "Regular,APK,AWS"
+
+# Gateway configuration
+[[apim.gateway.environment]]
+name = "Default"
+type = "hybrid"
+display_in_api_console = true
+description = "This is a hybrid gateway that handles both production and sandbox token traffic."
+show_as_token_endpoint_url = true
+service_url = "https://apim-gw.local:9444/services/"
+username= "${admin.username}"
+password= "${admin.password}"
+ws_endpoint = "ws://apim-gw.local:9100"
+wss_endpoint = "wss://apim-gw.local:8100"
+http_endpoint = "http://apim-gw.local:8281"
+https_endpoint = "https://apim-gw.local:8244"
+
+
+[apim.devportal]
+url = "https://apim-cp.local:9443/devportal"
+#enable_application_sharing = false
+#if application_sharing_type, application_sharing_impl both defined priority goes to application_sharing_impl
+#application_sharing_type = "default" #changed type, saml, default #todo: check the new config for rest api
+#application_sharing_impl = "org.wso2.carbon.apimgt.impl.SAMLGroupIDExtractorImpl"
+#display_multiple_versions = false
+#display_deprecated_apis = false
+#enable_comments = true
+#enable_ratings = true
+#enable_forum = true
+#enable_anonymous_mode=true
+#enable_cross_tenant_subscriptions = true
+#default_reserved_username = "apim_reserved_user"
+
+[apim.cors]
+allow_origins = "*"
+allow_methods = ["GET","PUT","POST","DELETE","PATCH","OPTIONS"]
+allow_headers = ["authorization","Access-Control-Allow-Origin","Content-Type","SOAPAction","apikey","Internal-Key"]
+allow_credentials = false
+
+[[event_handler]]
+name="userPostSelfRegistration"
+subscriptions=["POST_ADD_USER"]
+
+[service_provider]
+sp_name_regex = "^[\\sa-zA-Z0-9._-]*$"
+
+[database.local]
+url = "jdbc:h2:./repository/database/WSO2CARBON_DB;DB_CLOSE_ON_EXIT=FALSE"
+
+[[event_listener]]
+id = "token_revocation"
+type = "org.wso2.carbon.identity.core.handler.AbstractIdentityHandler"
+name = "org.wso2.is.notification.ApimOauthEventInterceptor"
+order = 1
+
+[event_listener.properties]
+notification_endpoint = "https://apim-cp.local:9443/internal/data/v1/notify"
+username = "${admin.username}"
+password = "${admin.password}"
+'header.X-WSO2-KEY-MANAGER' = "default"
+
+# Event Hub configurations
+[apim.event_hub]
+enable = true
+username = "$ref{super_admin.username}"
+password = "$ref{super_admin.password}"
+service_url = "https://apim-cp.local:9443/services/"
+event_listening_endpoints = ["tcp://apim-cp.local:5672"]
+
+[[apim.event_hub.publish.url_group]]
+urls = ["tcp://apim-cp.local:9611"]
+auth_urls = ["ssl://apim-cp.local:9711"]

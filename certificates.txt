@@ -1,0 +1,63 @@
+keytool -genkey \
+  -alias cp-cert \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 3650 \
+  -keystore tls.jks \
+  -dname "CN=apim-cp.local,OU=CS,O=WSO2,L=São Paulo,S=SP,C=BR" \
+  -ext "SAN=IP:127.0.0.1,DNS:apim-cp.local,DNS:localhost" \
+  -storepass wso2carbon \
+  -keypass wso2carbon \
+  -noprompt
+
+keytool -genkey \
+  -alias gw-cert \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 3650 \
+  -keystore tls.jks \
+  -dname "CN=apim-gw.local,OU=CS,O=WSO2,L=São Paulo,S=SP,C=BR" \
+  -ext "SAN=IP:127.0.0.1,DNS:apim-gw.local,DNS:localhost" \
+  -storepass wso2carbon \
+  -keypass wso2carbon \
+  -noprompt
+
+keytool -genkey \
+  -alias tm-cert \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 3650 \
+  -keystore tls.jks \
+  -dname "CN=apim-tm.local,OU=CS,O=WSO2,L=São Paulo,S=SP,C=BR" \
+  -ext "SAN=IP:127.0.0.1,DNS:apim-tm.local,DNS:localhost" \
+  -storepass wso2carbon \
+  -keypass wso2carbon \
+  -noprompt
+
+keytool -genkey \
+  -alias is-cert \
+  -keyalg RSA \
+  -keysize 2048 \
+  -validity 3650 \
+  -keystore tls.jks \
+  -dname "CN=apim-is.local,OU=CS,O=WSO2,L=São Paulo,S=SP,C=BR" \
+  -ext "SAN=IP:127.0.0.1,DNS:apim-is.local,DNS:localhost" \
+  -storepass wso2carbon \
+  -keypass wso2carbon \
+  -noprompt
+
+keytool -export -alias tm-cert -file tm.crt -keystore tls.jks -storepass wso2carbon -noprompt
+keytool -export -alias cp-cert -file cp.crt -keystore tls.jks -storepass wso2carbon -noprompt
+keytool -export -alias gw-cert -file gw.crt -keystore tls.jks -storepass wso2carbon -noprompt
+keytool -export -alias is-cert -file is.crt -keystore tls.jks -storepass wso2carbon -noprompt
+
+
+keytool -import -trustcacerts -alias tm-cert -file ../../../../wso2am-tm-4.5.0/repository/resources/security/tm.crt -keystore client-truststore.jks -storepass wso2carbon -noprompt
+keytool -import -trustcacerts -alias gw-cert -file ../../../../wso2am-universal-gw-4.5.0/repository/resources/security/gw.crt -keystore client-truststore.jks -storepass wso2carbon -noprompt
+keytool -import -trustcacerts -alias is-cert -file ../../../../wso2is-7.1.0/repository/resources/security/is.crt -keystore client-truststore.jks -storepass wso2carbon -noprompt
+keytool -import -trustcacerts -alias cp-cert -file cp.crt -keystore client-truststore.jks -storepass wso2carbon -noprompt
+
+keytool -import -trustcacerts -alias is-cert -file is.crt -keystore client-truststore.p12 -storepass wso2carbon -noprompt
+
+cp client-truststore.jks ../../../../wso2am-tm-4.5.0/repository/resources/security/
+cp client-truststore.jks ../../../../wso2am-universal-gw-4.5.0/repository/resources/security/

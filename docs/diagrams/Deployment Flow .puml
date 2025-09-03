@@ -1,0 +1,32 @@
+@startuml
+title API Publication / Deployment Flow
+
+actor "API Publisher\n(User)" as Publisher
+participant "Control Plane\n(CP)" as CP
+database "Databases\n(WSO2AM_DB,\nWSO2SHARED_DB)" as DB
+queue "Event Hub\n(JMS Broker)" as JMS
+participant "Gateway Node(s)" as GW
+
+Publisher -> CP : 1. Publish New API
+CP -> DB : 2. Persist API Metadata
+CP -> JMS : 3. Create Deployment Event
+JMS -> GW : 4. Notify Gateways (JMS Event)
+GW -> JMS : 5. Event Received & Filtered
+
+GW -> CP : 6. Pull API Artifact (REST/HTTPS 🔒)
+CP -> DB : 7. Query for Artifact
+DB --> CP : 8. Return API Definition + Metadata
+CP --> GW : 9. Respond with Artifact (Synapse, Swagger, etc.)
+
+GW -> GW : 10. Deploy API Artifact
+GW -> Publisher : 11. Log or Confirm Deployment
+
+note right of JMS
+Failover supported:\nIf one CP node is down,\nGW still receives event.
+end note
+
+note right of GW
+If JMS event is missed:\nGW fetches artifacts\non startup (eventual consistency).
+end note
+
+@enduml

@@ -1,0 +1,3 @@
+apictl login dev -u admin -p admin -k
+apictl export api -n ViaCep -v 1.0.0 -e dev -r 1 -k
+apictl import api -f apis/ViaCep-1.0.0 -e dev --update --rotate-revision -k
